@@ -6,8 +6,7 @@
 <!--
   Екран завантаження KalynaRP (sv_loadingurl).
   bg.jpg  — фонове фото (скріншот міста, 1920x1080), кладеться поруч.
-  map.jpg — фото карти для картки справа вгорі (будь-який розмір, 16:9).
-  Без цих файлів сторінка показує темний фон і мініатюру map.png.
+  bg.jpg — фонове зображення (1920x1080).
   GMod викликає функції GameDetails / SetStatusChanged / SetFilesTotal /
   SetFilesNeeded / DownloadingFile самостійно.
 -->
@@ -19,11 +18,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--paper);
     font-family: "Roboto", "Segoe UI", Arial, sans-serif; }
-  #bg { position: fixed; inset: 0; background: #1d1814 url("bg.jpg") center/cover no-repeat;
-    filter: saturate(.85) brightness(.8); transform: scale(1.06); animation: drift 40s ease-in-out infinite alternate; }
-  #shade { position: fixed; inset: 0;
-    background: linear-gradient(90deg, rgba(20,17,15,.85) 0%, rgba(20,17,15,.35) 50%, rgba(20,17,15,.1) 100%),
-                linear-gradient(0deg, rgba(20,17,15,.9) 0%, rgba(20,17,15,0) 45%); }
+  #bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000 url("bg.jpg") center center / cover no-repeat; }
+  #shade { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(0,0,0,.7) 0%, rgba(0,0,0,0) 45%); }
   @keyframes drift { from { transform: scale(1.06) translate(0,0); } to { transform: scale(1.12) translate(-2%, -1%); } }
 
   /* вишивка крестиком: ряд ромбів */
@@ -70,15 +66,6 @@
 <body>
 <div id="bg"></div><div id="shade"></div>
 
-<div id="map">
-  <div class="orn gold"></div>
-  <div class="photo"></div>
-  <div class="label">
-    <small>К А Р Т А</small>
-    <strong id="mapname">Бенгклоу</strong>
-    <em id="mapid">rp_bangclaw_optisat</em>
-  </div>
-</div>
 
 <div id="main">
   <div class="kicker">О С О Б О В А &nbsp; С П Р А В А</div>
@@ -93,7 +80,6 @@
   </div>
 </div>
 
-<div id="tip"><small>П О Р А Д А</small><span id="tiptext"></span></div>
 <div id="foot"><div class="orn"></div></div>
 
 <script>
@@ -110,12 +96,12 @@
   var total = 0, needed = 0, tip = 0;
   function $(id) { return document.getElementById(id); }
   function setPct(p) { p = Math.max(0, Math.min(100, Math.round(p))); $("fill").style.width = p + "%"; $("pct").textContent = p + "%"; }
-  function nextTip() { $("tiptext").textContent = TIPS[tip % TIPS.length]; tip++; }
-  nextTip(); setInterval(nextTip, 7000);
+  
+  
 
   // Виклики від GMod
   function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
-    if (mapname) { $("mapid").textContent = mapname; $("mapname").textContent = MAPS[mapname] || mapname; }
+    
     if (gamemode) $("mode").textContent = gamemode === "darkrp" ? "DarkRP" : gamemode;
     $("player").textContent = steamid || "—";
   }
