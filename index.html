@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>KalynaRP — завантаження</title>
+<!--
+  Екран завантаження KalynaRP (sv_loadingurl).
+  bg.jpg  — фонове фото (скріншот міста, 1920x1080), кладеться поруч.
+  map.jpg — фото карти для картки справа вгорі (будь-який розмір, 16:9).
+  Без цих файлів сторінка показує темний фон і мініатюру map.png.
+  GMod викликає функції GameDetails / SetStatusChanged / SetFilesTotal /
+  SetFilesNeeded / DownloadingFile самостійно.
+-->
+<style>
+  :root {
+    --bg: #14110f; --paper: #e8dcc4; --dim: #a8997e; --mute: #6f6555;
+    --accent: #b3262d; --gold: #c9a24a; --line: rgba(232,220,196,.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--paper);
+    font-family: "Roboto", "Segoe UI", Arial, sans-serif; }
+  #bg { position: fixed; inset: 0; background: #1d1814 url("bg.jpg") center/cover no-repeat;
+    filter: saturate(.85) brightness(.8); transform: scale(1.06); animation: drift 40s ease-in-out infinite alternate; }
+  #shade { position: fixed; inset: 0;
+    background: linear-gradient(90deg, rgba(20,17,15,.85) 0%, rgba(20,17,15,.35) 50%, rgba(20,17,15,.1) 100%),
+                linear-gradient(0deg, rgba(20,17,15,.9) 0%, rgba(20,17,15,0) 45%); }
+  @keyframes drift { from { transform: scale(1.06) translate(0,0); } to { transform: scale(1.12) translate(-2%, -1%); } }
+
+  /* вишивка крестиком: ряд ромбів */
+  .orn { display: none; height: 10px; background:
+    linear-gradient(45deg, transparent 35%, var(--accent) 35% 65%, transparent 65%) 0 0/10px 10px,
+    linear-gradient(-45deg, transparent 35%, var(--accent) 35% 65%, transparent 65%) 0 0/10px 10px; opacity: .85; }
+  .orn.gold { background:
+    linear-gradient(45deg, transparent 40%, var(--gold) 40% 60%, transparent 60%) 0 0/8px 8px,
+    linear-gradient(-45deg, transparent 40%, var(--gold) 40% 60%, transparent 60%) 0 0/8px 8px; height: 8px; opacity: .6; }
+
+  #main { position: fixed; left: 7vw; bottom: 12vh; width: min(640px, 60vw); }
+  .kicker { font: 700 13px "Courier New", monospace; letter-spacing: .5em; color: var(--dim); margin-bottom: 14px; }
+  h1 { font: 800 76px/1 "Roboto", Arial, sans-serif; letter-spacing: .04em; }
+  h1 span { color: var(--accent); }
+  .sub { margin: 14px 0 26px; color: var(--dim); font-size: 17px; max-width: 520px; line-height: 1.45; }
+
+  .card { border: 1px solid var(--line); background: rgba(20,17,15,.72); padding: 18px 20px;
+    border-radius: 6px; backdrop-filter: blur(4px); }
+  .row { display: flex; justify-content: space-between; font: 700 13px "Courier New", monospace; color: var(--dim); }
+  .row b { color: var(--paper); font-weight: 700; }
+  #status { margin-top: 10px; font: 700 14px "Courier New", monospace; color: var(--paper);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { margin-top: 12px; height: 8px; border: 1px solid var(--line); padding: 1px; border-radius: 4px; }
+  .bar i { display: block; height: 100%; width: 0%; transition: width .4s;
+    background: linear-gradient(90deg, var(--accent), #d2454b); border-radius: 3px; }
+
+  /* картка карти справа вгорі */
+  #map { position: fixed; top: 5vh; right: 4vw; width: 340px; }
+  #map .photo { height: 191px; border: 1px solid var(--line); border-radius: 6px 6px 0 0;
+    background: url("map.jpg") center/cover no-repeat, url("map.png") center/cover no-repeat, #221c17;
+    filter: saturate(.8); }
+  #map .label { padding: 12px 14px; background: rgba(20,17,15,.85); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; }
+  #map .label small { display: block; font: 700 11px "Courier New", monospace; letter-spacing: .4em; color: var(--mute); }
+  #map .label strong { display: block; margin-top: 4px; font-size: 20px; letter-spacing: .06em; }
+  #map .label em { display: block; margin-top: 2px; font: 700 12px "Courier New", monospace; color: var(--dim); font-style: normal; }
+
+  #tip { position: fixed; right: 4vw; bottom: 12vh; width: 340px; color: var(--dim); font-size: 14px; line-height: 1.5;
+    border-left: 2px solid var(--gold); padding-left: 14px; min-height: 64px; }
+  #tip small { display: block; font: 700 11px "Courier New", monospace; letter-spacing: .4em; color: var(--gold); margin-bottom: 6px; }
+  #foot { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--gold)); }
+  @media (max-width: 1000px) { #map, #tip { display: none; } #main { width: 86vw; } h1 { font-size: 56px; } }
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="shade"></div>
+
+<div id="map">
+  <div class="orn gold"></div>
+  <div class="photo"></div>
+  <div class="label">
+    <small>К А Р Т А</small>
+    <strong id="mapname">Бенгклоу</strong>
+    <em id="mapid">rp_bangclaw_optisat</em>
+  </div>
+</div>
+
+<div id="main">
+  <div class="kicker">О С О Б О В А &nbsp; С П Р А В А</div>
+  <h1>Kalyna<span>RP</span></h1>
+  <p class="sub">Український Dark RP. Місто живе своїм життям — знайди в ньому своє місце.</p>
+  <div class="card">
+    <div class="row"><span>ГРАВЕЦЬ</span><b id="player">—</b></div>
+    <div class="row" style="margin-top:6px"><span>РЕЖИМ</span><b id="mode">DarkRP</b></div>
+    <div id="status">Підключення до сервера…</div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="row" style="margin-top:8px"><span id="files">&nbsp;</span><span id="pct">0%</span></div>
+  </div>
+</div>
+
+<div id="tip"><small>П О Р А Д А</small><span id="tiptext"></span></div>
+<div id="foot"><div class="orn"></div></div>
+
+<script>
+  // Назви карт для картки (технічна назва -> людська)
+  var MAPS = { "rp_bangclaw_optisat": "Бенгклоу", "rp_bangclaw": "Бенгклоу" };
+  var TIPS = [
+    "F4 — меню професій і магазину. Почни з легальної роботи: кур'єр, фермер, сміттяр.",
+    "Гроші в кишені можна втратити. Поклади їх у банк біля банкомата.",
+    "Поранений не вмирає одразу — виклич медика командою /medic.",
+    "Поліція ловить тих, хто в розшуку. Не провокуй — шукай адвоката.",
+    "Фермер копає грядки лише в межах поля. Розмір грядки — клавіша R.",
+    "Будь-яку дію відіграй: це RP, а не DM. Порушників карає адміністрація."
+  ];
+  var total = 0, needed = 0, tip = 0;
+  function $(id) { return document.getElementById(id); }
+  function setPct(p) { p = Math.max(0, Math.min(100, Math.round(p))); $("fill").style.width = p + "%"; $("pct").textContent = p + "%"; }
+  function nextTip() { $("tiptext").textContent = TIPS[tip % TIPS.length]; tip++; }
+  nextTip(); setInterval(nextTip, 7000);
+
+  // Виклики від GMod
+  function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
+    if (mapname) { $("mapid").textContent = mapname; $("mapname").textContent = MAPS[mapname] || mapname; }
+    if (gamemode) $("mode").textContent = gamemode === "darkrp" ? "DarkRP" : gamemode;
+    $("player").textContent = steamid || "—";
+  }
+  function SetFilesTotal(n) { total = n; }
+  function SetFilesNeeded(n) { needed = n; if (total > 0) { setPct((total - needed) / total * 100); $("files").textContent = "Файлів: " + (total - needed) + " / " + total; } }
+  function DownloadingFile(name) { $("status").textContent = "Завантаження: " + name.replace(/^.*[\/\\]/, ""); }
+  function SetStatusChanged(s) {
+    var map = {
+      "Workshop Complete": "Workshop: готово",
+      "Client info sent!": "Дані клієнта надіслано",
+      "Starting Lua...": "Запуск Lua…",
+      "Retrieving server info...": "Отримання даних сервера…",
+      "Sending client info...": "Надсилання даних клієнта…",
+      "Mounting Addons": "Підключення аддонів…"
+    };
+    $("status").textContent = map[s] || s;
+    if (s === "Sending client info...") setPct(100);
+  }
+</script>
+</body>
+</html>
