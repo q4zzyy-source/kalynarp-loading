@@ -5,10 +5,10 @@
 <title>KalynaRP — завантаження</title>
 <!--
   Екран завантаження KalynaRP (sv_loadingurl).
-  bg.jpg  — фонове фото (скріншот міста, 1920x1080), кладеться поруч.
-  bg.jpg — фонове зображення (1920x1080).
+  bg.jpg — фонове фото (зимовий двір, 1024x576), розмите CSS-фільтром.
   GMod викликає функції GameDetails / SetStatusChanged / SetFilesTotal /
-  SetFilesNeeded / DownloadingFile самостійно.
+  SetFilesNeeded / DownloadingFile самостійно — їх не перейменовувати.
+  Міні-гра «Збери калину» — легкий canvas, працює лише поки вкладка видима.
 -->
 <style>
   :root {
@@ -18,54 +18,57 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--paper);
     font-family: "Roboto", "Segoe UI", Arial, sans-serif; }
-  #bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: #000 url("bg.jpg") center center / cover no-repeat; }
-  #shade { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(0,0,0,.7) 0%, rgba(0,0,0,0) 45%); }
-  @keyframes drift { from { transform: scale(1.06) translate(0,0); } to { transform: scale(1.12) translate(-2%, -1%); } }
+  /* фон: розмиття + масштаб, щоб краї розмиття не було видно */
+  #bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: #000 url("bg.jpg") center center / cover no-repeat;
+    -webkit-filter: blur(4px) brightness(.85); filter: blur(4px) brightness(.85);
+    -webkit-transform: scale(1.06); transform: scale(1.06); }
+  #shade { position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(0deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.25) 50%, rgba(0,0,0,.1) 100%); }
 
   /* вишивка крестиком: ряд ромбів */
-  .orn { display: none; height: 10px; background:
-    linear-gradient(45deg, transparent 35%, var(--accent) 35% 65%, transparent 65%) 0 0/10px 10px,
-    linear-gradient(-45deg, transparent 35%, var(--accent) 35% 65%, transparent 65%) 0 0/10px 10px; opacity: .85; }
-  .orn.gold { background:
-    linear-gradient(45deg, transparent 40%, var(--gold) 40% 60%, transparent 60%) 0 0/8px 8px,
-    linear-gradient(-45deg, transparent 40%, var(--gold) 40% 60%, transparent 60%) 0 0/8px 8px; height: 8px; opacity: .6; }
+  .orn { height: 8px; background:
+    linear-gradient(45deg, transparent 38%, var(--accent) 38% 62%, transparent 62%) 0 0/8px 8px,
+    linear-gradient(-45deg, transparent 38%, var(--accent) 38% 62%, transparent 62%) 0 0/8px 8px; opacity: .8; }
 
-  #main { position: fixed; left: 7vw; bottom: 12vh; width: min(640px, 60vw); }
+  #main { position: fixed; left: 6vw; bottom: 10vh; width: 600px; max-width: 46vw; }
   .kicker { font: 700 13px "Courier New", monospace; letter-spacing: .5em; color: var(--dim); margin-bottom: 14px; }
-  h1 { font: 800 76px/1 "Roboto", Arial, sans-serif; letter-spacing: .04em; }
+  h1 { font: 800 72px/1 "Roboto", Arial, sans-serif; letter-spacing: .04em; }
   h1 span { color: var(--accent); }
-  .sub { margin: 14px 0 26px; color: var(--dim); font-size: 17px; max-width: 520px; line-height: 1.45; }
+  .sub { margin: 14px 0 20px; color: var(--dim); font-size: 17px; max-width: 520px; line-height: 1.45; }
 
-  .card { border: 1px solid var(--line); background: rgba(20,17,15,.72); padding: 18px 20px;
-    border-radius: 6px; backdrop-filter: blur(4px); }
+  .card { border: 1px solid var(--line); background: rgba(20,17,15,.82); padding: 16px 20px; }
   .row { display: flex; justify-content: space-between; font: 700 13px "Courier New", monospace; color: var(--dim); }
   .row b { color: var(--paper); font-weight: 700; }
   #status { margin-top: 10px; font: 700 14px "Courier New", monospace; color: var(--paper);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar { margin-top: 12px; height: 8px; border: 1px solid var(--line); padding: 1px; border-radius: 4px; }
-  .bar i { display: block; height: 100%; width: 0%; transition: width .4s;
-    background: linear-gradient(90deg, var(--accent), #d2454b); border-radius: 3px; }
+  .bar { margin-top: 10px; height: 8px; border: 1px solid var(--line); padding: 1px; }
+  .bar i { display: block; height: 100%; width: 0%; background: var(--accent); }
+  #info { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line);
+    font: 700 12px "Courier New", monospace; color: var(--gold); }
 
-  /* картка карти справа вгорі */
-  #map { position: fixed; top: 5vh; right: 4vw; width: 340px; }
-  #map .photo { height: 191px; border: 1px solid var(--line); border-radius: 6px 6px 0 0;
-    background: url("map.jpg") center/cover no-repeat, url("map.png") center/cover no-repeat, #221c17;
-    filter: saturate(.8); }
-  #map .label { padding: 12px 14px; background: rgba(20,17,15,.85); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; }
-  #map .label small { display: block; font: 700 11px "Courier New", monospace; letter-spacing: .4em; color: var(--mute); }
-  #map .label strong { display: block; margin-top: 4px; font-size: 20px; letter-spacing: .06em; }
-  #map .label em { display: block; margin-top: 2px; font: 700 12px "Courier New", monospace; color: var(--dim); font-style: normal; }
+  #tip { margin-top: 14px; color: var(--dim); font-size: 14px; line-height: 1.5;
+    border-left: 2px solid var(--gold); padding-left: 14px; min-height: 44px; }
+  #tip small { display: block; font: 700 11px "Courier New", monospace; letter-spacing: .4em; color: var(--gold); margin-bottom: 4px; }
 
-  #tip { position: fixed; right: 4vw; bottom: 12vh; width: 340px; color: var(--dim); font-size: 14px; line-height: 1.5;
-    border-left: 2px solid var(--gold); padding-left: 14px; min-height: 64px; }
-  #tip small { display: block; font: 700 11px "Courier New", monospace; letter-spacing: .4em; color: var(--gold); margin-bottom: 6px; }
+  /* міні-гра */
+  #game { position: fixed; right: 5vw; bottom: 10vh; width: 380px; background: rgba(20,17,15,.85);
+    border: 1px solid var(--line); }
+  #game .head { padding: 10px 14px 8px; }
+  #game .head small { display: block; font: 700 11px "Courier New", monospace; letter-spacing: .4em; color: var(--mute); }
+  #game .head strong { display: block; margin-top: 3px; font-size: 18px; letter-spacing: .08em; }
+  #game .score { display: flex; justify-content: space-between; padding: 6px 14px;
+    font: 700 13px "Courier New", monospace; color: var(--dim); border-top: 1px dashed var(--line); }
+  #game .score b { color: var(--paper); }
+  #cv { display: block; width: 380px; height: 300px; background: rgba(0,0,0,.35); cursor: pointer; }
+  #game .help { padding: 7px 14px 9px; font: 700 11px "Courier New", monospace; color: var(--mute); }
+
   #foot { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--gold)); }
-  @media (max-width: 1000px) { #map, #tip { display: none; } #main { width: 86vw; } h1 { font-size: 56px; } }
+  @media (max-width: 1100px) { #game { display: none; } #main { max-width: 86vw; } h1 { font-size: 56px; } }
 </style>
 </head>
 <body>
 <div id="bg"></div><div id="shade"></div>
-
 
 <div id="main">
   <div class="kicker">О С О Б О В А &nbsp; С П Р А В А</div>
@@ -73,41 +76,54 @@
   <p class="sub">Український Dark RP. Місто живе своїм життям — знайди в ньому своє місце.</p>
   <div class="card">
     <div class="row"><span>ГРАВЕЦЬ</span><b id="player">—</b></div>
-    <div class="row" style="margin-top:6px"><span>РЕЖИМ</span><b id="mode">DarkRP</b></div>
+    <div class="row" style="margin-top:6px"><span>КАРТА</span><b id="map">—</b></div>
     <div id="status">Підключення до сервера…</div>
     <div class="bar"><i id="fill"></i></div>
     <div class="row" style="margin-top:8px"><span id="files">&nbsp;</span><span id="pct">0%</span></div>
+    <div id="info">Перший вхід: ~2.8 ГБ контенту, далі — миттєво.</div>
   </div>
+  <div id="tip"><small>П О Р А Д А</small><span id="tiptext"></span></div>
 </div>
 
-<div id="foot"><div class="orn"></div></div>
+<div id="game">
+  <div class="orn"></div>
+  <div class="head"><small>П О К И &nbsp; Ч Е К А Є Ш</small><strong>ЗБЕРИ КАЛИНУ</strong></div>
+  <div class="score"><span>РАХУНОК <b id="gs">0</b></span><span>ЖИТТЯ <b id="gl">3</b></span><span>РЕКОРД <b id="gb">0</b></span></div>
+  <canvas id="cv" width="380" height="300"></canvas>
+  <div class="help">← → / A D або миша · пробіл / клік — старт</div>
+</div>
+
+<div id="foot"></div>
 
 <script>
-  // Назви карт для картки (технічна назва -> людська)
   var MAPS = { "rp_bangclaw_optisat": "Бенгклоу", "rp_bangclaw": "Бенгклоу" };
   var TIPS = [
-    "F4 — меню професій і магазину. Почни з легальної роботи: кур'єр, фермер, сміттяр.",
+    "F1 — довідник: правила, роботи, команди. Почни з нього.",
+    "/daily — щоденна нагорода. Серія 7 днів дає більше.",
+    "F4 — професії й магазин. Почни з легальної роботи: кур'єр, фермер, сміттяр.",
+    "F6 — донат-магазин «калинок». F7 — батлпас із нагородами за роботу.",
+    "/ref — приведи друга й отримай бонус, коли він награє години.",
+    "Щаслива година щодня 19:00–21:00 — оплата робіт більша.",
     "Гроші в кишені можна втратити. Поклади їх у банк біля банкомата.",
-    "Поранений не вмирає одразу — виклич медика командою /medic.",
-    "Поліція ловить тих, хто в розшуку. Не провокуй — шукай адвоката.",
-    "Фермер копає грядки лише в межах поля. Розмір грядки — клавіша R.",
-    "Будь-яку дію відіграй: це RP, а не DM. Порушників карає адміністрація."
+    "Будь-яку дію відіграй: це RP, а не DM. Скарга на порушника — /report."
   ];
-  var total = 0, needed = 0, tip = 0;
+  var total = 0, needed = 0;
   function $(id) { return document.getElementById(id); }
   function setPct(p) { p = Math.max(0, Math.min(100, Math.round(p))); $("fill").style.width = p + "%"; $("pct").textContent = p + "%"; }
-  
-  
 
-  // Виклики від GMod
+  // ротація порад
+  var tipI = Math.floor(Math.random() * TIPS.length);
+  function nextTip() { $("tiptext").textContent = TIPS[tipI % TIPS.length]; tipI++; }
+  nextTip(); setInterval(nextTip, 8000);
+
+  // ---- Виклики від GMod ----
   function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode, volume, language) {
-    
-    if (gamemode) $("mode").textContent = gamemode === "darkrp" ? "DarkRP" : gamemode;
+    if (mapname) $("map").textContent = MAPS[mapname] || mapname;
     $("player").textContent = steamid || "—";
   }
   function SetFilesTotal(n) { total = n; }
   function SetFilesNeeded(n) { needed = n; if (total > 0) { setPct((total - needed) / total * 100); $("files").textContent = "Файлів: " + (total - needed) + " / " + total; } }
-  function DownloadingFile(name) { $("status").textContent = "Завантаження: " + name.replace(/^.*[\/\\]/, ""); }
+  function DownloadingFile(name) { $("status").textContent = "Завантаження: " + String(name).replace(/^.*[\/\\]/, ""); }
   function SetStatusChanged(s) {
     var map = {
       "Workshop Complete": "Workshop: готово",
@@ -120,6 +136,107 @@
     $("status").textContent = map[s] || s;
     if (s === "Sending client info...") setPct(100);
   }
+
+  // ---- Міні-гра «Збери калину» ----
+  (function () {
+    var cv = $("cv"); if (!cv || !cv.getContext) return;
+    var g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    var BW = 64, BH = 16, best = 0, state = "idle"; // idle | play | over
+    var bx = W / 2, score = 0, lives = 3, items = [], spawnT = 0, last = 0, keyL = false, keyR = false, speed = 1;
+    var flakes = []; for (var i = 0; i < 30; i++) flakes.push([Math.random() * W, Math.random() * H, 0.3 + Math.random() * 0.7]);
+    try { best = parseInt(localStorage.getItem("kalyna_berry_best"), 10) || 0; } catch (e) {}
+    $("gb").textContent = best;
+
+    function start() { score = 0; lives = 3; items = []; spawnT = 0; speed = 1; state = "play"; hud(); }
+    function hud() { $("gs").textContent = score; $("gl").textContent = lives; $("gb").textContent = best; }
+    function over() {
+      state = "over";
+      if (score > best) { best = score; try { localStorage.setItem("kalyna_berry_best", best); } catch (e) {} }
+      hud();
+    }
+    // типи: 0 калина (+1), 1 золота гроно (+5), 2 бурулька (-життя)
+    function spawn() {
+      var r = Math.random(), t = r < 0.12 ? 1 : (r < 0.32 ? 2 : 0);
+      items.push({ x: 14 + Math.random() * (W - 28), y: -12, t: t, v: (60 + Math.random() * 50) * speed });
+    }
+
+    document.addEventListener("keydown", function (e) {
+      var k = e.keyCode;
+      if (k === 37 || k === 65) keyL = true;
+      else if (k === 39 || k === 68) keyR = true;
+      else if (k === 32) { if (state !== "play") start(); }
+      else return;
+      if (e.preventDefault) e.preventDefault();
+    });
+    document.addEventListener("keyup", function (e) {
+      if (e.keyCode === 37 || e.keyCode === 65) keyL = false;
+      if (e.keyCode === 39 || e.keyCode === 68) keyR = false;
+    });
+    cv.addEventListener("mousemove", function (e) {
+      var r = cv.getBoundingClientRect(); bx = (e.clientX - r.left) * (W / r.width);
+    });
+    cv.addEventListener("mousedown", function () { if (state !== "play") start(); });
+
+    function diamond(x, y, s, c) { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.fill(); }
+    function berry(x, y, gold) {
+      var c = gold ? "#c9a24a" : "#b3262d";
+      g.strokeStyle = "#4b5a33"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 3, y - 11); g.stroke();
+      g.fillStyle = c; g.beginPath(); g.arc(x - 4, y, 4.5, 0, 6.283); g.arc(x + 4, y, 4.5, 0, 6.283); g.fill();
+      g.beginPath(); g.arc(x, y - 4, 4.5, 0, 6.283); g.fill();
+      if (gold) { g.fillStyle = "#fff3c4"; g.fillRect(x - 1, y - 6, 2, 2); }
+    }
+    function icicle(x, y) {
+      g.fillStyle = "#cfe3ec"; g.beginPath(); g.moveTo(x - 5, y - 10); g.lineTo(x + 5, y - 10); g.lineTo(x, y + 10); g.fill();
+    }
+
+    function step(dt) {
+      // сніг на фоні
+      for (var i = 0; i < flakes.length; i++) { var f = flakes[i]; f[1] += f[2] * 30 * dt; if (f[1] > H) { f[1] = -2; f[0] = Math.random() * W; } }
+      if (state !== "play") return;
+      if (keyL) bx -= 320 * dt; if (keyR) bx += 320 * dt;
+      bx = Math.max(BW / 2, Math.min(W - BW / 2, bx));
+      speed = 1 + score / 60;
+      spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = Math.max(0.35, 1.0 - score / 120); }
+      for (var j = items.length - 1; j >= 0; j--) {
+        var it = items[j]; it.y += it.v * dt;
+        if (it.y > H - BH - 14 && it.y < H - 6 && Math.abs(it.x - bx) < BW / 2 + 4) {
+          items.splice(j, 1);
+          if (it.t === 2) { lives--; } else { score += it.t === 1 ? 5 : 1; }
+          hud(); if (lives <= 0) { over(); return; } continue;
+        }
+        if (it.y > H + 12) { items.splice(j, 1); if (it.t !== 2) { lives--; hud(); if (lives <= 0) { over(); return; } } }
+      }
+    }
+
+    function draw() {
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = "rgba(232,220,196,.5)";
+      for (var i = 0; i < flakes.length; i++) g.fillRect(flakes[i][0], flakes[i][1], 2, 2);
+      for (var x = 6; x < W; x += 12) diamond(x, H - 3, 3, (x / 12) % 2 < 1 ? "#b3262d" : "#c9a24a");
+      for (var j = 0; j < items.length; j++) { var it = items[j]; if (it.t === 2) icicle(it.x, it.y); else berry(it.x, it.y, it.t === 1); }
+      // кошик
+      var y = H - BH - 10;
+      g.fillStyle = "#6b4a2b"; g.fillRect(bx - BW / 2, y, BW, BH);
+      g.fillStyle = "#8a6239"; for (var k = 0; k < BW; k += 8) g.fillRect(bx - BW / 2 + k, y + 3, 4, BH - 6);
+      g.fillStyle = "#b3262d"; g.fillRect(bx - BW / 2, y, BW, 3);
+      if (state !== "play") {
+        g.fillStyle = "rgba(20,17,15,.72)"; g.fillRect(0, H / 2 - 40, W, 80);
+        g.fillStyle = "#e8dcc4"; g.textAlign = "center"; g.font = "bold 18px 'Courier New', monospace";
+        g.fillText(state === "over" ? "КІНЕЦЬ ГРИ · " + score : "ЗБЕРИ КАЛИНУ", W / 2, H / 2 - 8);
+        g.fillStyle = "#a8997e"; g.font = "bold 12px 'Courier New', monospace";
+        g.fillText("калина +1 · золота +5 · бурулька −життя", W / 2, H / 2 + 12);
+        g.fillText("пробіл або клік — " + (state === "over" ? "ще раз" : "почати"), W / 2, H / 2 + 28);
+      }
+    }
+
+    var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 33); };
+    function loop(t) {
+      t = t || Date.now();
+      var dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+      step(dt); draw(); raf(loop);
+    }
+    raf(loop);
+  })();
 </script>
 </body>
 </html>
